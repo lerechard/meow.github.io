@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Meow</title>
+  <style>
+    :root {
+      --bg1: #1b1a55;
+      --bg2: #070f2b;
+      --accent: #ffd166;
+      --accent-2: #ef476f;
+      --card: rgba(255,255,255,0.08);
+      --text: #f4f7ff;
+    }
+    * { box-sizing: border-box }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      color: var(--text);
+      background: radial-gradient(1200px 800px at 20% -10%, #2b2d70 0%, transparent 60%),
+                  radial-gradient(1200px 800px at 120% 20%, #1d315e 0%, transparent 60%),
+                  linear-gradient(160deg, var(--bg1), var(--bg2));
+      overflow-x: hidden;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 16px;
+    }
+    header { text-align:center; padding: 32px 16px 0; }
+    h1 {
+      font-size: clamp(48px, 12vw, 144px);
+      line-height: 0.9;
+      margin: 0;
+      letter-spacing: -0.04em;
+      text-shadow: 0 12px 40px rgba(0,0,0,.35);
+      display: inline-block;
+      animation: purr 2.2s ease-in-out infinite;
+      transform-origin: 50% 80%;
+    }
+    @keyframes purr { 0%, 100% { transform: scale(1) rotate(0deg) } 50% { transform: scale(1.04) rotate(-1deg) } }
+
+    .controls { display:flex; gap: 12px; justify-content:center; flex-wrap:wrap; }
+    button {
+      cursor: pointer;
+      background: linear-gradient(180deg, var(--accent), #ffbe3b);
+      color: #1a1a1a;
+      font-weight: 700;
+      border: 0;
+      padding: 12px 16px;
+      border-radius: 999px;
+      box-shadow: 0 6px 24px rgba(255, 209, 102, .35);
+      transition: transform .15s ease, filter .2s ease;
+    }
+    button:hover { transform: translateY(-2px); filter: saturate(1.1); }
+    .alt { background: linear-gradient(180deg, var(--accent-2), #d33c60); color: white; box-shadow: 0 6px 24px rgba(239,71,111,.35); }
+
+    main { padding: 0 16px 24px; display: grid; place-items: center; }
+    .panel { width: min(980px, 94vw); background: var(--card); border: 1px solid rgba(255,255,255,.08); border-radius: 24px; padding: 16px; backdrop-filter: blur(6px); box-shadow: 0 12px 40px rgba(0,0,0,.25); }
+
+    .catfield { position: relative; overflow: hidden; border-radius: 18px; background: repeating-conic-gradient(from 0deg, rgba(255,255,255,.05) 0 15deg, transparent 15deg 30deg); aspect-ratio: 16/9; display: grid; place-items: center; isolation: isolate; }
+    .cat { position: absolute; width: 80px; height: 80px; animation: float 8s ease-in-out infinite; will-change: transform; }
+    @keyframes float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-16px) } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>meow</h1>
+    <div class="controls" aria-label="cat controls">
+      <button id="addCat">Add a cat</button>
+      <button id="party" class="alt">Party mode</button>
+      <button id="clear">Clear cats</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="catfield" id="field" aria-live="polite" aria-label="cats"></div>
+    </section>
+  </main>
+
+  <!-- SVG symbols (cats & paws) -->
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <symbol id="cat" viewBox="0 0 128 128">
+        <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="6">
+          <path d="M24 56c0-22 18-40 40-40s40 18 40 40-18 40-40 40S24 78 24 56z" fill="currentColor" opacity=".08"/>
+          <path d="M40 40L36 18l16 10M88 40l4-22-16 10"/>
+          <circle cx="56" cy="62" r="4"/>
+          <circle cx="80" cy="62" r="4"/>
+          <path d="M56 78c8 6 16 6 24 0"/>
+          <path d="M48 62h-8M96 62h-8"/>
+          <path d="M64 92c0 12-8 16-16 18m32-18c0 12 8 16 16 18" opacity=".6"/>
+        </g>
+      </symbol>
+      <symbol id="paw" viewBox="0 0 64 64">
+        <g fill="currentColor">
+          <circle cx="14" cy="14" r="8"/>
+          <circle cx="50" cy="14" r="8"/>
+          <circle cx="18" cy="40" r="8"/>
+          <circle cx="46" cy="40" r="8"/>
+          <ellipse cx="32" cy="52" rx="14" ry="10"/>
+        </g>
+      </symbol>
+    </defs>
+  </svg>
+
+  <script>
+    const field = document.getElementById('field');
+    const addBtn = document.getElementById('addCat');
+    const partyBtn = document.getElementById('party');
+    const clearBtn = document.getElementById('clear');
+
+    const rand = (min, max) => Math.random() * (max - min) + min;
+
+    function spawnCat({x, y, hue} = {}) {
+      const w = field.clientWidth, h = field.clientHeight;
+      const left = x ?? rand(20, w - 100);
+      const top  = y ?? rand(20, h - 100);
+      const size = rand(60, 110);
+      const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      el.setAttribute('viewBox', '0 0 128 128');
+      el.classList.add('cat');
+      el.style.left = left + 'px';
+      el.style.top  = top + 'px';
+      el.style.width = size + 'px';
+      el.style.height = size + 'px';
+      const color = `hsl(${hue ?? Math.floor(rand(0,360))} 90% 70%)`;
+      el.style.color = color;
+      el.style.animationDelay = rand(-2,2) + 's';
+      el.innerHTML = '<use href="#cat" />';
+      el.setAttribute('role','img');
+      el.setAttribute('aria-label','cat');
+      field.appendChild(el);
+      burstPaws(left + size/2, top + size/2, color);
+    }
+
+    function burstPaws(x, y, color) {
+      for (let i = 0; i < 10; i++) {
+        const p = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        p.setAttribute('viewBox','0 0 64 64');
+        p.style.position = 'absolute';
+        p.style.left = x + 'px';
+        p.style.top = y + 'px';
+        p.style.width = p.style.height = rand(12, 24) + 'px';
+        p.style.color = color;
+        p.style.pointerEvents = 'none';
+        p.style.zIndex = 0;
+        p.innerHTML = '<use href="#paw" />';
+        field.appendChild(p);
+        const dx = rand(-80, 80), dy = rand(-80, 80), r = rand(-120, 120);
+        p.animate([
+          { transform: 'translate(0,0) rotate(0deg)', opacity: 1 },
+          { transform: `translate(${dx}px, ${dy}px) rotate(${r}deg)`, opacity: 0 }
+        ], { duration: 900, easing: 'cubic-bezier(.2,.7,0,1)', fill: 'forwards' })
+        .onfinish = () => p.remove();
+      }
+    }
+
+    function meow() {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(440, ctx.currentTime);
+      o.frequency.exponentialRampToValueAtTime(260, ctx.currentTime + 0.08);
+      o.frequency.exponentialRampToValueAtTime(330, ctx.currentTime + 0.22);
+      g.gain.setValueAtTime(0.0001, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.4, ctx.currentTime + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.35);
+      o.connect(g).connect(ctx.destination);
+      o.start();
+      o.stop(ctx.currentTime + 0.36);
+    }
+
+    addBtn.addEventListener('click', () => { spawnCat(); meow(); });
+    clearBtn.addEventListener('click', () => { field.querySelectorAll('.cat').forEach(n => n.remove()); });
+
+    let partyOn = false, partyTimer;
+    partyBtn.addEventListener('click', () => {
+      partyOn = !partyOn;
+      partyBtn.textContent = partyOn ? 'Party off' : 'Party mode';
+      if (partyOn) {
+        partyTimer = setInterval(() => { spawnCat(); meow(); }, 650);
+      } else {
+        clearInterval(partyTimer);
+      }
+    });
+
+    field.addEventListener('click', (e) => {
+      const rect = field.getBoundingClientRect();
+      spawnCat({ x: e.clientX - rect.left - 40, y: e.clientY - rect.top - 40 });
+      meow();
+    });
+
+    document.addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'm') meow(); });
+
+    // seed a few
+    for (let i=0;i<5;i++) spawnCat();
+  </script>
+</body>
+</html>
